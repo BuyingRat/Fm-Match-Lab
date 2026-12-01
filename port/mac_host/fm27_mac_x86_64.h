@@ -29,6 +29,8 @@
 #include "fm27_mac_x86_64_2503222.h"
 #elif FM27_MAC_BUILD == 2505117
 #include "fm27_mac_x86_64_2505117.h"
+#elif FM27_MAC_BUILD == 2511875
+#include "fm27_mac_x86_64_2511875.h"
 #else
 #error "unknown FM27_MAC_BUILD"
 #endif
@@ -43,9 +45,14 @@ constexpr uint32_t kFm27EngineVersion = FM27_MAC_ENGINE_VERSION;   // the word t
 // the set-piece routine container itself is unchanged (runtime: all 10 type vectors valid at manager+0x8f0+0xd00)
 // (port/map/offset_carry.py votes, e.g. 0xcd8 -> 0x1270
 // 158/161, 0x1e26 -> 0x23b6 379/379, 0x3521 -> 0x3529 11/11; $FM27_WORK_DIR/mac/27.1.0-2505117/offset_carry.json).
-#if !defined(__aarch64__) && FM27_MAC_BUILD == 2505117
+#if !defined(__aarch64__) && (FM27_MAC_BUILD == 2505117 || FM27_MAC_BUILD == 2511875)
 constexpr uintptr_t P_(uintptr_t o) { return o >= 0x1150 ? o + 0x590 : o >= 0xb80 ? o + 0x598 : o; }
+#if FM27_MAC_BUILD == 2511875
+// The routine container grew internally; captain key/container base stay at their older offsets.
+constexpr uintptr_t MG_(uintptr_t o) { return o >= 0x16d8 ? o + 8 : o; }
+#else
 constexpr uintptr_t MG_(uintptr_t o) { return o >= 0x8d0 ? o + 8 : o; }
+#endif
 #else
 constexpr uintptr_t P_(uintptr_t o) { return o; }
 constexpr uintptr_t MG_(uintptr_t o) { return o; }
@@ -164,6 +171,7 @@ enum : uintptr_t {
     exec_buy_in            = 0x1f,
     exec_next_match        = 0x20,     // 0x1e27  C(effective-OI caller pair)
     mg_routines            = MG_(0x8e8),      // 0x8f0   C(2 caller pairs) D
+    routine_vector_shift   = FM27_MAC_BUILD == 2511875 ? 8 : 0,
     mg_selection           = MG_(0x6e0),      // 0x6e8   selection object: lists, captain (+0x200), routines (+0x208)
     mg_captain_slot        = MG_(0x3521),     // 0x34e5  captain's XI slot after preparation (V 16/16; runtime-checked)
     mg_captain_key         = MG_(0x8e0),      // 0x8e8   D

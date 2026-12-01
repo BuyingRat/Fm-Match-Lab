@@ -3,7 +3,7 @@
 // Layout evidence (Mac x86_64): team statistics record behind team+0x6a0 (Windows 0x690) with unchanged internal
 // offsets (3-3 probe: xG 0.96/1.91, passes 562/503 and 622/564, shots 10/6 and 10/5); score context is -8 after
 // +0x18 (player totals +0x68/+0x70, registry +0x38); totals records keep +0x18 person key.
-// Goal/card counters moved by four bytes on x86_64 build 2505117; older layouts are unchanged.
+// Goal/card counters moved by four bytes on x86_64 builds 2505117/2511875; older layouts are unchanged.
 #pragma once
 enum : uintptr_t {
     t_statistics       = 0x6a0,      // 0x690
@@ -11,7 +11,7 @@ enum : uintptr_t {
     ctx_registry       = 0x38,       // 0x40
     ctx_totals         = 0x68,       // 0x70
     totals_records     = 0x250,      // same
-#if FM27_MAC_BUILD == 2505117 && defined(__x86_64__)
+#if (FM27_MAC_BUILD == 2505117 || FM27_MAC_BUILD == 2511875) && defined(__x86_64__)
     totals_goals       = 0x8f,
     totals_yellow      = 0xaa,
     totals_red         = 0xab,

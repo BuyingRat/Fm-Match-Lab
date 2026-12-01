@@ -115,10 +115,10 @@ matches) and the first tactic search; the full studies are in [docs/studies/](do
 ## Requirements
 
 - macOS on Apple Silicon (natively on 27.0.1 build 2503222, via Rosetta 2 on older builds) or Intel.
-- FM27 installed through Steam, at a supported build: **27.0.0** (2493426), **27.0.1** (2494769) or the **27.0.1
-  hotfix of 12 November** (2503222, installed automatically by Steam). Other builds are refused until they have been
-  mapped: the set-up stops with "Unsupported FM27 build", and the app runs nothing (see "Updating after an FM27
-  patch" in the [guide](docs/MACOS.md)).
+- FM27 installed through Steam, at a supported build: **27.0.0** (2493426), **27.0.1** (2494769 or 2503222),
+  **27.1.0** (2505117), or **27.1.1** (2511875). The 27.1 builds use x86_64 (Rosetta on Apple Silicon).
+  Other builds are refused until they have been mapped: the set-up stops with "Unsupported FM27 build", and the app
+  runs nothing (see "Updating after an FM27 patch" in the [guide](docs/MACOS.md)).
 - After Steam updates FM27 to a supported build, or after you update this repository, run `scripts/setup.py` again
   (FM27 closed); until then the app says FM27 has been updated since the set-up and runs nothing.
 - Steam running and logged in. The tool does not bypass or emulate Steam, DRM or any online service.

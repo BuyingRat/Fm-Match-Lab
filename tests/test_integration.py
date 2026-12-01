@@ -46,6 +46,44 @@ class SavedMatchReplay(unittest.TestCase):
         self.assertEqual(events['integrity']['goal_differences'], [])
         self.assertEqual(events['integrity']['card_differences'], [])
 
+    def test_saved_match_can_be_inspected(self):
+        import desktop_platform
+        import desktop_saved_matches as sm
+        files = sorted((f for f in glob.glob(str(sm.source_folder() / '*/*_VER_fm.pkm'))
+                        if '/Other_clubs/' not in f), key=os.path.getmtime)
+        if not files: self.skipTest('no saved matches')
+        env = dict(os.environ, FM27_ENGINE_ROOT=str(ROOT / 'private/engine'),
+                   FM27_GAME_ROOT=os.environ.get('FM27_GAME_ROOT') or str(desktop_platform.find_game_root()))
+        with tempfile.TemporaryDirectory() as d:
+            snapshot = Path(d) / 'input.json'
+            result = subprocess.run([str(HOST), '--fixture', files[-1], '--inspect-fixture',
+                                     '--dump-input', str(snapshot), '--output', str(Path(d) / 'inspect.jsonl')],
+                                    env=env, capture_output=True, timeout=120)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            data = json.loads(snapshot.read_text())
+        self.assertEqual(len(data['teams']), 2)
+        for team in data['teams']:
+            self.assertEqual(len(team['routine_variants']), 10)
+            self.assertTrue(all(1 <= len(variants) <= 3 for variants in team['routine_variants']))
+
+    def test_saved_throw_styles_are_valid(self):
+        import desktop_platform
+        import desktop_saved_matches as sm
+        files = sorted(f for f in glob.glob(str(sm.source_folder() / '*/*_VER_fm.pkm'))
+                       if '/Other_clubs/' not in f)
+        if not files: self.skipTest('no saved matches')
+        env = dict(os.environ, FM27_ENGINE_ROOT=str(ROOT / 'private/engine'),
+                   FM27_GAME_ROOT=os.environ.get('FM27_GAME_ROOT') or str(desktop_platform.find_game_root()))
+        for file in files:
+            with self.subTest(match=Path(file).name), tempfile.TemporaryDirectory() as d:
+                snapshot = Path(d) / 'input.json'
+                subprocess.run([str(HOST), '--fixture', file, '--inspect-fixture', '--dump-input', str(snapshot),
+                                '--output', str(Path(d) / 'inspect.jsonl')], env=env, check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+                for team in json.loads(snapshot.read_text())['teams']:
+                    raw = bytes.fromhex(team['manager_tactical_hex'])
+                    self.assertTrue(all(v in (0, 1) for v in raw[0x16f0 - 0x2e0:0x16f3 - 0x2e0]))
+
     def test_replay_is_deterministic(self):
         import desktop_saved_matches as sm
         files = sorted((f for f in glob.glob(str(sm.source_folder() / '*/*_VER_fm.pkm')) if '/Other_clubs/' not in f), key=os.path.getmtime)   # your own matches

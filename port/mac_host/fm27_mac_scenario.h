@@ -92,11 +92,20 @@ static unsigned char* priority_list(unsigned char* manager, unsigned id) {
 // Vectors use the engine pool (alloc 0x48511b0, sized free 0x4851620, pool getter 0x48516d0), as the inlined game code.
 static unsigned char* routine_vector(unsigned char* manager, unsigned type) {
     static const unsigned offsets[] = {0xd00, 0xd30, 0xd90, 0xdc0, 0xd60, 0xd18, 0xd48, 0xda8, 0xdd8, 0xd78};
-    return type < 10 ? manager + mg_routines + offsets[type] : nullptr;
+    return type < 10 ? manager + mg_routines + offsets[type] + routine_vector_shift : nullptr;
 }
 static unsigned char* routine(unsigned char* manager, unsigned encoded) {
     if (encoded / 16 >= 10 || encoded % 16 >= 3) return nullptr;
     return ((unsigned char* (*)(void*, unsigned, size_t))at(fn_routine))(manager + mg_routines, encoded / 16, encoded % 16);
+}
+static unsigned char* throw_flags(unsigned char* manager) {
+#if FM27_MAC_BUILD == 2511875
+    // Native throw-preset accessor: variant zero's flags, or the container defaults when absent.
+    auto obj = routine(manager, 9 * 16);
+    return obj ? obj + 0x148 : manager + mg_routines + 0x7c0;
+#else
+    return manager + mg_throw_flags;
+#endif
 }
 static void* engine_pool() { return ((void* (*)())at(fn_pool_get))(); }
 static void* pool_alloc(size_t n) { return ((void* (*)(void*, size_t))at(fn_pool_alloc))(engine_pool(), n); }
@@ -248,7 +257,7 @@ static bool apply_scenario(unsigned char* match) {
             }
             break;
         }
-        case 46: if (edit.a > 2 || edit.value > 1) return false; manager[mg_throw_flags + edit.a] = (unsigned char)edit.value; break;
+        case 46: if (edit.a > 2 || edit.value > 1) return false; throw_flags(manager)[edit.a] = (unsigned char)edit.value; break;
         case 13: if (edit.value > 1) return false; break;   // read in load_scenario
         case 12: if (edit.a >= 11 || edit.value >= 11) return false; manager[mg_map_live + edit.a] = (unsigned char)edit.value; break;
         case 11: if (edit.a >= 11 || edit.value >= team[t_count]) return false; break;
@@ -406,7 +415,7 @@ static bool verify_scenario(unsigned char* match) {
             if (!found) return false;
         }
         if (edit.kind == 46) {
-            if (manager[mg_throw_flags + edit.a] != edit.value) return false;
+            if (throw_flags(manager)[edit.a] != edit.value) return false;
             uint32_t expected = edit.a == 2 ? (edit.value ? 0x54464c4f : 0x54465348) : (edit.value ? 0x544f574c : 0x544f5242);
             auto actual = ((uint32_t (*)(void*, unsigned char, unsigned char, size_t))at(fn_throw_preset))(manager + mg_routines, 9, edit.a, 0);
             if (actual != expected) return false;
